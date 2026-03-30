@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>태양광 법률검토 시스템</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans KR', -apple-system, sans-serif;
+  background: #1a1a1a; color: #ccc;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+.topbar {
+  background: #262626; border-bottom: 0.5px solid #333;
+  display: flex; align-items: center; padding: 0 20px;
+  height: 52px; flex-shrink: 0; gap: 10px;
+}
+.logo-dot {
+  width: 28px; height: 28px; background: #c8a96e;
+  border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.logo-title { font-size: 14px; font-weight: 500; color: #c8a96e; flex: 1; }
+.api-status { font-size: 11px; color: #4a9e5c; display: flex; align-items: center; gap: 5px; }
+.api-dot { width: 6px; height: 6px; border-radius: 50%; background: #4a9e5c; }
+
+.tabs {
+  display: flex; border-bottom: 0.5px solid #333;
+  background: #262626; flex-shrink: 0;
+}
+.tab {
+  padding: 10px 22px; font-size: 13px; cursor: pointer;
+  color: #666; border-bottom: 2px solid transparent;
+  display: flex; align-items: center; gap: 6px;
+  transition: all 0.15s; user-select: none;
+}
+.tab.active { color: #c8a96e; border-bottom: 2px solid #c8a96e; background: #1a1a1a; }
+.tab:hover:not(.active) { color: #999; }
+
+.addr-bar {
+  background: #1e1e1e; border-bottom: 0.5px solid #2a2a2a;
+  padding: 10px 20px; display: flex; gap: 8px; align-items: center; flex-shrink: 0;
+}
+.addr-input {
+  flex: 1; background: #262626; border: 0.5px solid #3a3a3a;
+  border-radius: 7px; padding: 8px 14px;
+  color: #ccc; font-size: 13px; outline: none; font-family: inherit;
+}
+.addr-input:focus { border-color: #c8a96e; }
+.addr-input::placeholder { color: #444; }
+.addr-btn {
+  padding: 0 14px; height: 34px; background: #c8a96e;
+  border: none; border-radius: 7px; cursor: pointer;
+  color: #1a1a1a; font-size: 12px; font-weight: 600;
+  font-family: inherit; display: flex; align-items: center; gap: 5px;
+  transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+}
+.addr-btn:hover:not(:disabled) { background: #d4b87a; }
+.addr-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.land-panel {
+  background: #1e1e1e; border-bottom: 0.5px solid #2a2a2a;
+  padding: 0 20px; display: none; flex-shrink: 0;
+}
+.land-panel.visible { display: block; }
+.land-info-row { display: flex; gap: 0; flex-wrap: wrap; }
+.land-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px 7px 0; margin-right: 12px;
+}
+.land-chip-label { font-size: 11px; color: #555; }
+.land-chip-value {
+  font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 4px;
+}
+.land-chip-value.zone { background: #1e2d1e; color: #5cb85c; border: 0.5px solid #2a4a2a; }
+.land-chip-value.jimok { background: #1e2535; color: #5b9bd5; border: 0.5px solid #2a3f55; }
+.land-chip-value.pnu { background: #252520; color: #999; border: 0.5px solid #3a3a30; font-family: monospace; font-size: 11px; }
+.land-chip-value.error { background: #2a1e1e; color: #c06060; border: 0.5px solid #4a2a2a; }
+.land-chip-value.loading { background: #252015; color: #c8a96e; border: 0.5px solid #4a3a20; animation: pulse 1.2s infinite; }
+
+.manual-row {
+  display: none; padding: 8px 0 10px;
+  gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.manual-row.visible { display: flex; }
+.manual-label { font-size: 11px; color: #666; }
+.manual-select {
+  background: #262626; border: 0.5px solid #3a3a3a;
+  border-radius: 5px; padding: 4px 8px;
+  color: #ccc; font-size: 12px; outline: none; font-family: inherit;
+}
+.manual-apply-btn {
+  padding: 4px 12px; background: transparent;
+  border: 0.5px solid #c8a96e; border-radius: 5px;
+  color: #c8a96e; font-size: 11px; cursor: pointer;
+  font-family: inherit; transition: all 0.15s;
+}
+.manual-apply-btn:hover { background: #c8a96e22; }
+
+.law-badge-bar {
+  background: #1a1a1a; padding: 7px 20px;
+  border-bottom: 0.5px solid #222;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;
+}
+.law-badge-label { font-size: 11px; color: #555; margin-right: 2px; }
+.badge {
+  font-size: 11px; padding: 2px 9px; border-radius: 20px;
+  border: 0.5px solid #3a3a3a; color: #888; background: #262626;
+  cursor: pointer; transition: all 0.15s;
+}
+.badge:hover { border-color: #888; color: #ccc; }
+.badge.loading { color: #c8a96e; border-color: #5a4a2e; animation: pulse 1.2s infinite; }
+.badge.loaded { color: #4a9e5c; border-color: #2a4a2a; }
+.badge.error { color: #666; }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+.timer-bar { display: none; height: 2px; background: #2a2a2a; position: relative; overflow: hidden; flex-shrink: 0; }
+.timer-bar.active { display: block; }
+.timer-fill { position: absolute; left: 0; top: 0; height: 100%; background: #c8a96e; transition: width 1s linear; }
+
+.chat-view { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.chat-area {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+  background: #1a1a1a; scrollbar-width: thin; scrollbar-color: #333 transparent;
+}
+.msg-row { display: flex; gap: 10px; align-items: flex-start; }
+.msg-row.user { flex-direction: row-reverse; }
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #262626; border: 0.5px solid #3a3a3a;
+}
+.avatar.user { background: #1e2d3d; border: 0.5px solid #2a3f55; }
+.bubble { max-width: 74%; padding: 12px 16px; border-radius: 12px; font-size: 13px; line-height: 1.75; }
+.bubble.ai { background: #262626; border: 0.5px solid #333; color: #ccc; border-top-left-radius: 4px; }
+.bubble.user { background: #1e2d3d; border: 0.5px solid #2a3f55; color: #a8c4e0; border-top-right-radius: 4px; }
+.bubble.thinking { background: #222; border: 0.5px solid #2a2a2a; }
+.bubble.timeout { background: #221a1a; border: 0.5px solid #4a2a2a; color: #c06060; border-top-left-radius: 4px; }
+
+.verdict-card {
+  margin-top: 10px; border-radius: 6px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.verdict-card.possible { background: #1a2a1a; border: 0.5px solid #2a4a2a; }
+.verdict-card.conditional { background: #252015; border: 0.5px solid #4a3a15; }
+.verdict-card.impossible { background: #2a1a1a; border: 0.5px solid #4a2a2a; }
+.verdict-card.unknown { background: #222; border: 0.5px solid #3a3a3a; }
+.verdict-icon { font-size: 16px; flex-shrink: 0; }
+.verdict-text { font-size: 13px; font-weight: 600; }
+.verdict-card.possible .verdict-text { color: #5cb85c; }
+.verdict-card.conditional .verdict-text { color: #c8a96e; }
+.verdict-card.impossible .verdict-text { color: #c06060; }
+.verdict-card.unknown .verdict-text { color: #888; }
+
+.cite-card {
+  margin-top: 8px; background: #222; border: 0.5px solid #3a3a3a;
+  border-radius: 6px; padding: 9px 12px;
+}
+.cite-label { font-size: 10px; color: #666; font-weight: 500; margin-bottom: 3px; letter-spacing: 0.5px; }
+.cite-text { font-size: 12px; color: #666; font-family: monospace; line-height: 1.5; }
+
+.dots span {
+  display: inline-block; width: 5px; height: 5px;
+  border-radius: 50%; background: #555; margin: 0 2px;
+  animation: bounce 1.2s infinite;
+}
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+.input-bar {
+  background: #262626; border-top: 0.5px solid #333;
+  padding: 12px 20px; display: flex; gap: 10px; align-items: flex-end; flex-shrink: 0;
+}
+.input-box {
+  flex: 1; background: #1a1a1a; border: 0.5px solid #3a3a3a;
+  border-radius: 8px; padding: 9px 14px; color: #ccc;
+  font-size: 13px; outline: none; resize: none; font-family: inherit;
+  line-height: 1.5; max-height: 110px; overflow-y: auto; scrollbar-width: thin;
+}
+.input-box:focus { border-color: #555; }
+.input-box::placeholder { color: #444; }
+.send-btn {
+  padding: 0 14px; height: 36px; background: transparent;
+  border: 0.5px solid #3a3a3a; border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; gap: 5px;
+  color: #888; font-size: 12px; font-family: inherit;
+  transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+}
+.send-btn:hover:not(:disabled) { border-color: #c8a96e; color: #c8a96e; }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.law-view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.law-panel-wrap { flex: 1; padding: 20px; overflow-y: auto; background: #1a1a1a; }
+.law-panel-notice {
+  background: #222; border: 0.5px solid #3a3a3a; border-radius: 8px;
+  padding: 10px 14px; font-size: 12px; color: #666; margin-bottom: 16px;
+}
+.law-group { margin-bottom: 20px; }
+.law-group-title { font-size: 11px; color: #555; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; padding-left: 4px; }
+.law-item {
+  background: #262626; border: 0.5px solid #333;
+  border-radius: 8px; padding: 12px 16px; margin-bottom: 6px;
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.law-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #3a3a3a; flex-shrink: 0; margin-top: 5px; transition: background 0.3s; }
+.law-status-dot.loaded { background: #4a9e5c; }
+.law-status-dot.loading { background: #c8a96e; animation: pulse 1.2s infinite; }
+.law-status-dot.error { background: #555; }
+.law-info { flex: 1; }
+.law-name { font-size: 13px; color: #ccc; font-weight: 500; }
+.law-sub { font-size: 11px; color: #555; margin-top: 2px; }
+.law-tag { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #1e2e1e; color: #4a9e5c; border: 0.5px solid #2a4a2a; flex-shrink: 0; white-space: nowrap; }
+.law-tag.pending { background: #222; color: #555; border-color: #333; }
+.law-tag.loading { background: #2e2510; color: #c8a96e; border-color: #5a4020; }
+.law-tag.error { background: #252525; color: #666; border-color: #3a3a3a; }
+.status-bar {
+  padding: 8px 20px; background: #1a1a1a; border-top: 0.5px solid #2a2a2a;
+  font-size: 11px; color: #555; display: flex; gap: 16px; flex-shrink: 0;
+}
+.status-item { display: flex; align-items: center; gap: 5px; }
+.status-dot { width: 5px; height: 5px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo-dot">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="4"/>
+      <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+      <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+      <line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/>
+      <line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/>
+    </svg>
+  </div>
+  <div class="logo-title">태양광 법률검토 시스템</div>
+  <div class="api-status">
+    <div class="api-dot"></div>
+    <span>Claude 연결됨</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tab-chat" onclick="switchTab('chat')">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16l4-2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+    </svg>
+    법률검토
+  </div>
+  <div class="tab" id="tab-data" onclick="switchTab('data')">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    데이터
+  </div>
+</div>
+
+<div class="addr-bar">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">
+    <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+  </svg>
+  <input class="addr-input" id="addr-input" type="text"
+    placeholder="주소 입력 (예: 경기도 화성시 봉담읍 수기리 123)"
+    onkeydown="if(event.key==='Enter') lookupAddress()" />
+  <button class="addr-btn" id="addr-btn" onclick="lookupAddress()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    용도·지목 조회
+  </button>
+</div>
+
+<div class="land-panel" id="land-panel">
+  <div class="land-info-row" id="land-info-row"></div>
+  <div class="manual-row" id="manual-row">
+    <span class="manual-label">조회 실패 — 직접 입력:</span>
+    <span class="manual-label">용도지역</span>
+    <select class="manual-select" id="manual-zone">
+      <option value="">선택</option>
+      <optgroup label="도시지역">
+        <option>주거지역</option><option>상업지역</option><option>공업지역</option><option>녹지지역</option>
+      </optgroup>
+      <optgroup label="관리지역">
+        <option>계획관리지역</option><option>생산관리지역</option><option>보전관리지역</option>
+      </optgroup>
+      <optgroup label="기타">
+        <option>농림지역</option><option>자연환경보전지역</option>
+      </optgroup>
+    </select>
+    <span class="manual-label">지목</span>
+    <select class="manual-select" id="manual-jimok">
+      <option value="">선택</option>
+      <option>전</option><option>답</option><option>과수원</option><option>임야</option>
+      <option>대지</option><option>공장용지</option><option>잡종지</option>
+    </select>
+    <span class="manual-label">농업진흥구역</span>
+    <select class="manual-select" id="manual-agri">
+      <option value="">미상</option>
+      <option value="yes">농업진흥구역</option>
+      <option value="no">해당 없음</option>
+    </select>
+    <button class="manual-apply-btn" onclick="applyManualInput()">적용 후 판단 요청</button>
+  </div>
+</div>
+
+<div class="timer-bar" id="timer-bar">
+  <div class="timer-fill" id="timer-fill" style="width:0%"></div>
+</div>
+
+<div class="law-badge-bar">
+  <span class="law-badge-label">적용 법령</span>
+  <span class="badge" id="badge-0" onclick="openLawLink(0)">국토계획법</span>
+  <span class="badge" id="badge-1" onclick="openLawLink(1)">신재생에너지법</span>
+  <span class="badge" id="badge-2" onclick="openLawLink(2)">전기사업법</span>
+  <span class="badge" id="badge-3" onclick="openLawLink(3)">직접거래고시</span>
+  <span class="badge" id="badge-4" onclick="openLawLink(4)">공급인증서규칙</span>
+  <span class="badge" id="badge-5" onclick="openLawLink(5)">농지법</span>
+  <span class="badge" id="badge-6" onclick="openLawLink(6)">신재생설비규정</span>
+  <span class="badge" id="badge-7" onclick="openLawLink(7)">산지관리법</span>
+  <span class="badge" id="badge-8" onclick="openLawLink(8)">환경영향평가법</span>
+</div>
+
+<!-- CHAT VIEW -->
+<div class="chat-view" id="chat-view">
+  <div class="chat-area" id="chat-area">
+    <div class="msg-row">
+      <div class="avatar" id="init-avatar"></div>
+      <div class="bubble ai">
+        안녕하세요. 태양광 발전사업 법률검토 AI입니다.<br>
+        상단에 <b style="color:#c8a96e">주소를 입력</b>하시면 용도지역·지목을 조회 후 사업 가능 여부를 판단합니다.<br>
+        주소 없이 법률 질문만 하셔도 됩니다.<br><br>
+        <span style="color:#555;font-size:12px">법령 데이터 로딩 중... 완료 후 정확도가 높아집니다.</span>
+      </div>
+    </div>
+  </div>
+  <div class="input-bar">
+    <textarea class="input-box" id="input-box" rows="1"
+      placeholder="추가 질문을 입력하세요. (예: 이 부지에서 REC 가중치는 얼마나 되나요?)"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+      전송
+    </button>
+  </div>
+</div>
+
+<!-- DATA VIEW -->
+<div class="law-view" id="data-view">
+  <div class="law-panel-wrap">
+    <div class="law-panel-notice">⚠ 읽기 전용 — 법령 데이터는 시스템에 의해 자동 관리됩니다.</div>
+    <div class="law-group">
+      <div class="law-group-title">토지 · 개발</div>
+      <div class="law-item"><div class="law-status-dot" id="dot-0"></div><div class="law-info"><div class="law-name">국토의 계획 및 이용에 관한 법률</div><div class="law-sub">용도지역별 개발행위 허가 기준</div></div><div class="law-tag pending" id="tag-0">대기</div></div>
+      <div class="law-item"><div class="law-status-dot" id="dot-5"></div><div class="law-info"><div class="law-name">농지법</div><div class="law-sub">농지전용 및 행위 제한</div></div><div class="law-tag pending" id="tag-5">대기</div></div>
+      <div class="law-item"><div class="law-status-dot" id="dot-7"></div><div class="law-info"><div class="law-name">산지관리법</div><div class="law-sub">산지전용허가 기준</div></div><div class="law-tag pending" id="tag-7">대기</div></div>
+    </div>
+    <div class="law-group">
+      <div class="law-group-title">에너지 · 전력</div>
+      <div class="law-item"><div class="law-status-dot" id="dot-1"></div><div class="law-info"><div class="law-name">신에너지 및 재생에너지 개발·이용·보급 촉진법</div><div class="law-sub">RPS, 발전사업 허가</div></div><div class="law-tag pending" id="tag-1">대기</div></div>
+      <div class="law-item"><div class="law-status-dot" id="dot-2"></div><div class="law-info"><div class="law-name">전기사업법</div><div class="law-sub">발전사업 허가 요건</div></div><div class="law-tag pending" id="tag-2">대기</div></div>
+      <div class="law-item"><div class="law-status-dot" id="dot-3"></div><div class="law-info"><div class="law-name">재생에너지전기의 직접전력거래 등에 관한 고시</div><div class="law-sub">PPA 직접거래 계약 기준</div></div><div class="law-tag pending" id="tag-3">대기</div></div>
+      <div class="law-item"><div class="law-status-dot" id="dot-4"></div><div class="law-info"><div class="law-name">공급인증서 발급 및 거래시장 운영에 관한 규칙</div><div class="law-sub">REC 발급 요건 및 가중치</div></div><div class="law-tag pending" id="tag-4">대기</div></div>
+      <div class="law-item"><div class="law-status-dot" id="dot-6"></div><div class="law-info"><div class="law-name">신·재생에너지 설비의 지원 등에 관한 규정</div><div class="law-sub">설비 인증 및 지원 기준</div></div><div class="law-tag pending" id="tag-6">대기</div></div>
+    </div>
+    <div class="law-group">
+      <div class="law-group-title">환경 · 기타</div>
+      <div class="law-item"><div class="law-status-dot" id="dot-8"></div><div class="law-info"><div class="law-name">환경영향평가법</div><div class="law-sub">소규모 환경영향평가 대상 기준</div></div><div class="law-tag pending" id="tag-8">대기</div></div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="status-item"><div class="status-dot" style="background:#4a9e5c"></div><span id="status-loaded">0</span> 로드 완료</div>
+    <div class="status-item"><div class="status-dot" style="background:#c8a96e"></div><span id="status-loading">0</span> 로딩 중</div>
+    <div class="status-item"><div class="status-dot" style="background:#555"></div><span id="status-error">0</span> 기본값 적용</div>
+  </div>
+</div>
+
+<script>
+const LAWS = [
+  { id:0, shortName:'국토계획법', name:'국토의 계획 및 이용에 관한 법률', url:'https://www.law.go.kr/법령/국토의계획및이용에관한법률', content:null, status:'pending' },
+  { id:1, shortName:'신재생에너지법', name:'신에너지 및 재생에너지 개발·이용·보급 촉진법', url:'https://www.law.go.kr/법령/신에너지및재생에너지개발이용보급촉진법', content:null, status:'pending' },
+  { id:2, shortName:'전기사업법', name:'전기사업법', url:'https://www.law.go.kr/법령/전기사업법', content:null, status:'pending' },
+  { id:3, shortName:'직접거래고시', name:'재생에너지전기의 직접전력거래 등에 관한 고시', url:'https://www.law.go.kr/행정규칙/재생에너지전기의직접전력거래등에관한고시', content:null, status:'pending' },
+  { id:4, shortName:'공급인증서규칙', name:'공급인증서 발급 및 거래시장 운영에 관한 규칙', url:'https://www.law.go.kr/행정규칙/공급인증서발급및거래시장운영에관한규칙', content:null, status:'pending' },
+  { id:5, shortName:'농지법', name:'농지법', url:'https://www.law.go.kr/법령/농지법', content:null, status:'pending' },
+  { id:6, shortName:'신재생설비규정', name:'신·재생에너지 설비의 지원 등에 관한 규정', url:'https://www.law.go.kr/행정규칙/신재생에너지설비의지원등에관한규정', content:null, status:'pending' },
+  { id:7, shortName:'산지관리법', name:'산지관리법', url:'https://www.law.go.kr/법령/산지관리법', content:null, status:'pending' },
+  { id:8, shortName:'환경영향평가법', name:'환경영향평가법', url:'https://www.law.go.kr/법령/환경영향평가법', content:null, status:'pending' }
+];
+
+const VWORLD_KEY = '71A5A837-CB20-3FA5-A43D-DED873B626B6';
+const CORS_PROXY = 'https://corsproxy.io/?url=';
+
+let landInfo = { address:'', zone:'', jimok:'', pnu:'', agri:'', source:'none' };
+const chatHistory = [];
+let timerInterval = null;
+
+document.getElementById('init-avatar').innerHTML = sunIcon('#c8a96e', 15);
+
+function sunIcon(color, size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="4"/>
+    <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+    <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+    <line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/>
+    <line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/>
+  </svg>`;
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-chat').classList.toggle('active', tab==='chat');
+  document.getElementById('tab-data').classList.toggle('active', tab==='data');
+  document.getElementById('chat-view').style.display = tab==='chat' ? 'flex' : 'none';
+  document.getElementById('data-view').style.display = tab==='data' ? 'flex' : 'none';
+}
+
+function openLawLink(id) { if (LAWS[id]) window.open(LAWS[id].url, '_blank'); }
+
+// ── VWORLD 주소 조회 ──
+async function vwFetch(url) {
+  const proxied = CORS_PROXY + encodeURIComponent(url);
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(proxied, { signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  } finally { clearTimeout(tid); }
+}
+
+async function lookupAddress() {
+  const rawAddr = document.getElementById('addr-input').value.trim();
+  if (!rawAddr) return;
+  setAddrBtnLoading(true);
+  showLandLoading(rawAddr);
+  const addr = rawAddr.replace(/번지/g,'').replace(/\s+/g,' ').trim();
+  const K = VWORLD_KEY;
+  try {
+    let lng=null, lat=null;
+    // 1-A 지번
+    try {
+      const d = await vwFetch(`https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&address=${encodeURIComponent(addr)}&format=json&type=parcel&key=${K}`);
+      if (d.response?.status==='OK') { lng=parseFloat(d.response.result.point.x); lat=parseFloat(d.response.result.point.y); }
+    } catch(e) {}
+    // 1-B 도로명
+    if (!lng) {
+      try {
+        const d = await vwFetch(`https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&address=${encodeURIComponent(addr)}&format=json&type=road&key=${K}`);
+        if (d.response?.status==='OK') { lng=parseFloat(d.response.result.point.x); lat=parseFloat(d.response.result.point.y); }
+      } catch(e) {}
+    }
+    // 1-C 검색
+    if (!lng) {
+      try {
+        const d = await vwFetch(`https://api.vworld.kr/req/search?service=search&request=search&version=2.0&crs=epsg:4326&size=5&query=${encodeURIComponent(addr)}&type=address&format=json&key=${K}`);
+        const items = d.response?.result?.items;
+        if (items?.length>0 && items[0]?.point?.x) { lng=parseFloat(items[0].point.x); lat=parseFloat(items[0].point.y); }
+      } catch(e) {}
+    }
+    if (!lng || isNaN(lng)) throw new Error('주소를 찾을 수 없습니다. 시/군/구를 포함한 전체 주소로 입력해 주세요.');
+
+    updateLandChip('용도지역','조회 중...','loading');
+    updateLandChip('지목','조회 중...','loading');
+
+    let zone='', jimok='', pnu='';
+
+    // 2. PNU
+    try {
+      const d = await vwFetch(`https://api.vworld.kr/req/address?service=address&request=getAddress&version=2.0&crs=epsg:4326&point=${lng},${lat}&format=json&type=parcel&key=${K}`);
+      const result = d.response?.result;
+      const first = Array.isArray(result) ? result[0] : result;
+      pnu = first?.items?.pnu || first?.pnu || (Array.isArray(first?.items) ? first.items[0]?.pnu : '') || '';
+    } catch(e) {}
+
+    // 3. 용도지역
+    if (pnu) {
+      try {
+        const d = await vwFetch(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_UQ111&size=10&geometry=false&attribute=true&key=${K}&attrFilter=PNU:=:${pnu}&format=json`);
+        zone = d.response?.result?.featureCollection?.features?.[0]?.properties?.UQ111_NM || '';
+      } catch(e) {}
+    }
+    if (!zone) {
+      try {
+        const b=0.001;
+        const d = await vwFetch(`https://api.vworld.kr/req/wfs?service=wfs&version=1.1.0&request=GetFeature&typeName=lt_c_uq111&bbox=${lng-b},${lat-b},${lng+b},${lat+b},epsg:4326&srsname=epsg:4326&output=application/json&key=${K}`);
+        zone = d.features?.[0]?.properties?.UQ111_NM || '';
+      } catch(e) {}
+    }
+
+    // 4. 지목
+    if (pnu) {
+      try {
+        const d = await vwFetch(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_LHLIPL&size=5&geometry=false&attribute=true&key=${K}&attrFilter=PNU:=:${pnu}&format=json`);
+        const props = d.response?.result?.featureCollection?.features?.[0]?.properties || {};
+        jimok = props.JMOK_NM || props.JIMOK_NM || props.JMOK_CD_NM || '';
+      } catch(e) {}
+    }
+    if (!jimok) {
+      try {
+        const b=0.0005;
+        const d = await vwFetch(`https://api.vworld.kr/req/wfs?service=wfs&version=1.1.0&request=GetFeature&typeName=lt_c_lhlipl&bbox=${lng-b},${lat-b},${lng+b},${lat+b},epsg:4326&srsname=epsg:4326&output=application/json&key=${K}`);
+        const props = d.features?.[0]?.properties || {};
+        jimok = props.JMOK_NM || props.JIMOK_NM || '';
+      } catch(e) {}
+    }
+
+    landInfo = { address:rawAddr, zone, jimok, pnu, agri:'', source:'vworld' };
+    showLandResult(rawAddr, zone, jimok, pnu, false);
+    await autoJudge();
+  } catch(e) {
+    showManualInput(rawAddr, e.message || '조회 실패');
+  }
+  setAddrBtnLoading(false);
+}
+
+function updateLandChip(label, value, cls) {
+  document.querySelectorAll('.land-chip').forEach(chip => {
+    if (chip.querySelector('.land-chip-label')?.textContent === label) {
+      const v = chip.querySelector('.land-chip-value');
+      if (v) { v.textContent = value; v.className = `land-chip-value ${cls}`; }
+    }
+  });
+}
+
+function setAddrBtnLoading(v) {
+  const btn = document.getElementById('addr-btn');
+  btn.disabled = v;
+  btn.innerHTML = v
+    ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 조회 중...`
+    : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 용도·지목 조회`;
+}
+
+function showLandLoading(addr) {
+  const panel = document.getElementById('land-panel');
+  panel.classList.add('visible');
+  document.getElementById('manual-row').classList.remove('visible');
+  document.getElementById('land-info-row').innerHTML = `
+    <div class="land-chip"><span class="land-chip-label">주소</span><span class="land-chip-value pnu">${addr}</span></div>
+    <div class="land-chip"><span class="land-chip-label">용도지역</span><span class="land-chip-value loading">조회 중...</span></div>
+    <div class="land-chip"><span class="land-chip-label">지목</span><span class="land-chip-value loading">조회 중...</span></div>`;
+}
+
+function showLandResult(addr, zone, jimok, pnu, isManual) {
+  document.getElementById('manual-row').classList.remove('visible');
+  document.getElementById('land-info-row').innerHTML = `
+    <div class="land-chip"><span class="land-chip-label">주소</span><span class="land-chip-value pnu">${addr}</span></div>
+    <div class="land-chip"><span class="land-chip-label">용도지역</span><span class="land-chip-value zone">${zone||'미확인'}</span></div>
+    <div class="land-chip"><span class="land-chip-label">지목</span><span class="land-chip-value jimok">${jimok||'미확인'}</span></div>
+    ${pnu?`<div class="land-chip"><span class="land-chip-label">PNU</span><span class="land-chip-value pnu">${pnu}</span></div>`:''}
+    ${isManual?`<div class="land-chip"><span class="land-chip-label" style="color:#c8a96e">수동입력</span></div>`:''}`;
+}
+
+function showManualInput(addr, reason) {
+  document.getElementById('land-panel').classList.add('visible');
+  document.getElementById('land-info-row').innerHTML = `
+    <div class="land-chip"><span class="land-chip-label">주소</span><span class="land-chip-value pnu">${addr}</span></div>
+    <div class="land-chip"><span class="land-chip-label">상태</span><span class="land-chip-value error">조회 실패 — ${reason}</span></div>`;
+  document.getElementById('manual-row').classList.add('visible');
+}
+
+function applyManualInput() {
+  const zone = document.getElementById('manual-zone').value;
+  const jimok = document.getElementById('manual-jimok').value;
+  const agri = document.getElementById('manual-agri').value;
+  const addr = document.getElementById('addr-input').value.trim();
+  if (!zone && !jimok) { alert('용도지역 또는 지목을 선택해 주세요.'); return; }
+  landInfo = { address:addr, zone, jimok, pnu:'', agri, source:'manual' };
+  showLandResult(addr, zone, jimok, '', true);
+  autoJudge();
+}
+
+// ── Claude API (아티팩트 자동 인증) ──
+async function callClaudeAPI() {
+  const lawContext = LAWS.filter(l=>l.content).map(l=>`=== ${l.name} ===\n${l.content}`).join('\n\n');
+  const landCtx = landInfo.address
+    ? `\n\n[현재 검토 부지]\n주소: ${landInfo.address}\n용도지역: ${landInfo.zone||'미확인'}\n지목: ${landInfo.jimok||'미확인'}\n농업진흥구역: ${landInfo.agri==='yes'?'해당':'미확인'}\n정보출처: ${landInfo.source==='vworld'?'VWORLD 자동조회':'수동입력'}`
+    : '';
+
+  const systemPrompt = `당신은 태양광 발전사업 개발 전문 법률검토 AI입니다.
+사업기획 및 개발 총괄 담당자(비법률 전문가)의 질문에 실무 중심으로 답변합니다.${landCtx}
+
+아래 법령 데이터를 우선 참조하고, 부족 시 학습된 지식을 활용하세요:
+${lawContext || '[법령 데이터 로딩 중 - 학습된 지식 기반으로 답변합니다]'}
+
+답변 규칙:
+- 첫 줄에 반드시 다음 중 하나로 시작: [가능] / [조건부 가능] / [불가] / [추가확인필요]
+- 관련 법령과 조문을 [법령명 제X조] 형식으로 인용
+- 태양광 사업 실무 관점의 주의사항 포함
+- 불확실한 사항은 "확인 필요" 명시
+- 마크다운 없이 일반 텍스트로 작성
+- 답변 길이는 300~600자 내외`;
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: chatHistory.slice(-12)
+    })
+  });
+  if (!res.ok) throw new Error('API ' + res.status);
+  const data = await res.json();
+  return data.content?.[0]?.text || '답변을 생성하지 못했습니다.';
+}
+
+async function autoJudge() {
+  const question = `[주소: ${landInfo.address}]\n용도지역: ${landInfo.zone||'미확인'}\n지목: ${landInfo.jimok||'미확인'}\n농업진흥구역: ${landInfo.agri==='yes'?'농업진흥구역':'미확인'}\n\n위 부지에 태양광 발전사업이 가능한지 종합 검토해 주세요.`;
+  appendUserMessage(question);
+  chatHistory.push({ role:'user', content:question });
+  setInputDisabled(true);
+  const thinkId = appendThinking();
+  startTimer();
+  try {
+    const answer = await Promise.race([
+      callClaudeAPI(),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('TIMEOUT')),30000))
+    ]);
+    stopTimer(); removeThinking(thinkId);
+    appendAIMessage(answer);
+    chatHistory.push({ role:'assistant', content:answer });
+  } catch(e) {
+    stopTimer(); removeThinking(thinkId);
+    if (e.message==='TIMEOUT') appendTimeoutMessage();
+    else appendAIMessage('⚠ 오류: ' + e.message);
+  }
+  setInputDisabled(false);
+}
+
+async function sendMessage() {
+  const box = document.getElementById('input-box');
+  const question = box.value.trim();
+  if (!question) return;
+  box.value = ''; autoResize(box);
+  setInputDisabled(true);
+  appendUserMessage(question);
+  chatHistory.push({ role:'user', content:question });
+  const thinkId = appendThinking();
+  startTimer();
+  try {
+    const answer = await Promise.race([
+      callClaudeAPI(),
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error('TIMEOUT')),30000))
+    ]);
+    stopTimer(); removeThinking(thinkId);
+    appendAIMessage(answer);
+    chatHistory.push({ role:'assistant', content:answer });
+  } catch(e) {
+    stopTimer(); removeThinking(thinkId);
+    if (e.message==='TIMEOUT') appendTimeoutMessage();
+    else appendAIMessage('⚠ 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+  setInputDisabled(false);
+  document.getElementById('input-box').focus();
+}
+
+function startTimer() {
+  let sec=0;
+  const fill = document.getElementById('timer-fill');
+  document.getElementById('timer-bar').classList.add('active');
+  fill.style.width='0%'; fill.style.transition='none';
+  timerInterval = setInterval(()=>{
+    sec++;
+    fill.style.transition='width 1s linear';
+    fill.style.width=Math.min((sec/30)*100,100)+'%';
+    if(sec>=30) fill.style.background='#c06060';
+  },1000);
+}
+function stopTimer() {
+  clearInterval(timerInterval);
+  document.getElementById('timer-bar').classList.remove('active');
+  const fill=document.getElementById('timer-fill');
+  fill.style.width='0%'; fill.style.background='#c8a96e';
+}
+
+function appendUserMessage(text) {
+  const area=document.getElementById('chat-area');
+  const row=document.createElement('div'); row.className='msg-row user';
+  const av=document.createElement('div'); av.className='avatar user';
+  av.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+  const bub=document.createElement('div'); bub.className='bubble user';
+  bub.style.whiteSpace='pre-line'; bub.textContent=text;
+  row.appendChild(av); row.appendChild(bub);
+  area.appendChild(row); area.scrollTop=area.scrollHeight;
+}
+
+function appendAIMessage(text) {
+  const area=document.getElementById('chat-area');
+  const row=document.createElement('div'); row.className='msg-row';
+  const av=document.createElement('div'); av.className='avatar';
+  av.innerHTML=sunIcon('#c8a96e',15);
+  const bub=document.createElement('div'); bub.className='bubble ai';
+
+  const firstLine=text.split('\n')[0].trim();
+  const verdictMap={
+    '[가능]':      {cls:'possible',   icon:'✅', label:'태양광 사업 가능'},
+    '[조건부 가능]':{cls:'conditional',icon:'⚠️', label:'조건부 가능'},
+    '[불가]':      {cls:'impossible', icon:'❌', label:'태양광 사업 불가'},
+    '[추가확인필요]':{cls:'unknown',   icon:'🔍', label:'추가 확인 필요'},
+  };
+  for (const [key,val] of Object.entries(verdictMap)) {
+    if (firstLine.startsWith(key)) {
+      const card=document.createElement('div'); card.className=`verdict-card ${val.cls}`;
+      card.innerHTML=`<span class="verdict-icon">${val.icon}</span><span class="verdict-text">${val.label}</span>`;
+      bub.appendChild(card);
+      text=text.slice(firstLine.length).replace(/^\n+/,'');
+      break;
+    }
+  }
+
+  const citeRegex=/(\[.{1,30}?제\d+조[^\]]{0,40}\])/g;
+  const parts=text.split(citeRegex);
+  let buf='';
+  const flush=()=>{
+    if(buf.trim()) {
+      buf.split('\n').forEach(line=>{
+        if(line.trim()){const p=document.createElement('p');p.style.marginBottom='6px';p.textContent=line.trim();bub.appendChild(p);}
+      });
+      buf='';
+    }
+  };
+  parts.forEach(part=>{
+    if(/\[.{1,30}?제\d+조/.test(part)){
+      flush();
+      const card=document.createElement('div');card.className='cite-card';
+      card.innerHTML=`<div class="cite-label">근거 조문</div><div class="cite-text">${part.replace(/</g,'&lt;')}</div>`;
+      bub.appendChild(card);
+    } else { buf+=part; }
+  });
+  flush();
+  row.appendChild(av); row.appendChild(bub);
+  area.appendChild(row); area.scrollTop=area.scrollHeight;
+}
+
+function appendTimeoutMessage() {
+  const area=document.getElementById('chat-area');
+  const row=document.createElement('div'); row.className='msg-row';
+  const av=document.createElement('div'); av.className='avatar';
+  av.innerHTML=sunIcon('#c8a96e',15);
+  const bub=document.createElement('div'); bub.className='bubble timeout';
+  bub.innerHTML=`<div class="verdict-card unknown" style="margin-top:0"><span class="verdict-icon">⏱</span><span class="verdict-text">30초 초과 — 재시도해 주세요</span></div>`;
+  row.appendChild(av); row.appendChild(bub);
+  area.appendChild(row); area.scrollTop=area.scrollHeight;
+}
+
+let thinkCnt=0;
+function appendThinking() {
+  const id='think-'+(++thinkCnt);
+  const area=document.getElementById('chat-area');
+  const row=document.createElement('div'); row.className='msg-row'; row.id=id;
+  const av=document.createElement('div'); av.className='avatar';
+  av.innerHTML=sunIcon('#c8a96e',15);
+  const bub=document.createElement('div'); bub.className='bubble thinking';
+  bub.innerHTML=`<div class="dots"><span></span><span></span><span></span></div>`;
+  row.appendChild(av); row.appendChild(bub);
+  area.appendChild(row); area.scrollTop=area.scrollHeight;
+  return id;
+}
+function removeThinking(id) { document.getElementById(id)?.remove(); }
+function setInputDisabled(v) {
+  document.getElementById('input-box').disabled=v;
+  document.getElementById('send-btn').disabled=v;
+  document.getElementById('addr-btn').disabled=v;
+}
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,110)+'px'; }
+function handleKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} }
+
+// ── 법령 로드 ──
+async function fetchLaw(law) {
+  setLawStatus(law.id,'loading');
+  try {
+    const proxy=`https://api.allorigins.win/get?url=${encodeURIComponent(law.url)}`;
+    const res=await Promise.race([fetch(proxy),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),12000))]);
+    if(!res.ok) throw new Error('fetch failed');
+    const data=await res.json();
+    const tmp=document.createElement('div');
+    tmp.innerHTML=data.contents||'';
+    tmp.querySelectorAll('script,style,nav,header,footer,aside').forEach(el=>el.remove());
+    let text=(tmp.innerText||tmp.textContent||'').replace(/\s+/g,' ').trim().slice(0,8000);
+    if(text.length<200) throw new Error('too short');
+    law.content=`[${law.name}]\n${text}`;
+    setLawStatus(law.id,'loaded');
+  } catch(e) {
+    law.content=`[${law.name}] - 원문 로드 실패. 학습된 법률 지식으로 대체 적용.`;
+    setLawStatus(law.id,'error');
+  }
+  updateStatusBar();
+}
+
+function setLawStatus(id,status) {
+  LAWS[id].status=status;
+  const dot=document.getElementById(`dot-${id}`);
+  const tag=document.getElementById(`tag-${id}`);
+  const badge=document.getElementById(`badge-${id}`);
+  if(!dot) return;
+  dot.className=`law-status-dot ${status}`;
+  const labels={pending:'대기',loading:'로딩 중',loaded:'로드 완료',error:'기본값 적용'};
+  const tagCls={pending:'pending',loading:'loading',loaded:'',error:'error'};
+  tag.textContent=labels[status]; tag.className=`law-tag ${tagCls[status]}`;
+  if(badge) badge.className=`badge ${status==='loaded'?'loaded':status==='loading'?'loading':''}`;
+}
+function updateStatusBar() {
+  document.getElementById('status-loaded').textContent=LAWS.filter(l=>l.status==='loaded').length;
+  document.getElementById('status-loading').textContent=LAWS.filter(l=>l.status==='loading').length;
+  document.getElementById('status-error').textContent=LAWS.filter(l=>l.status==='error').length;
+}
+async function initFetch() {
+  for(const law of LAWS){ fetchLaw(law); await new Promise(r=>setTimeout(r,200)); }
+}
+initFetch();
+</script>
+</body>
+</html>
